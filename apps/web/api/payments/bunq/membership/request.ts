@@ -15,11 +15,12 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../../../src/server/http.js";
+import { logError, withErrorReport } from "../../../../src/server/error-report.js";
 
 const crewUrl = () =>
   (process.env.PUBLIC_CREW_URL || process.env.VITE_CREW_URL || "https://crew.biteproject.it").replace(/\/$/, "");
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -152,7 +153,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       reference,
     });
   } catch (error) {
-    console.error("[bunq/membership/request] failed", error);
+    logError("[bunq/membership/request] failed", error);
     sendJson(res, 500, { error: "membership_request_failed" });
   }
 }
+
+export default withErrorReport(handler);

@@ -30,6 +30,7 @@ import {
   revokeToken,
   verifyPkce,
 } from "../../../src/server/mcp/oauth.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
 async function readParams(req: NodeRequest): Promise<Record<string, string>> {
   const contentType = String(req.headers["content-type"] ?? "");
@@ -45,7 +46,7 @@ async function readParams(req: NodeRequest): Promise<Record<string, string>> {
   return Object.fromEntries(new URLSearchParams(raw));
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (handlePreflight(req, res, "POST")) return;
   setPublicCors(res, "POST");
 
@@ -59,7 +60,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   try {
     service = createServiceClient();
   } catch (error) {
-    console.error("[mcp/oauth/token] service client unavailable", error);
+    logError("[mcp/oauth/token] service client unavailable", error);
     sendJson(res, 500, oauthError("server_error", "Server non configurato."));
     return;
   }
@@ -147,7 +148,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         scope: tokens.scopes.join(" "),
       });
     } catch (error) {
-      console.error("[mcp/oauth/token] issue failed", error);
+      logError("[mcp/oauth/token] issue failed", error);
       sendJson(res, 500, oauthError("server_error", "Emissione token fallita."));
     }
     return;
@@ -199,7 +200,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         scope: tokens.scopes.join(" "),
       });
     } catch (error) {
-      console.error("[mcp/oauth/token] refresh issue failed", error);
+      logError("[mcp/oauth/token] refresh issue failed", error);
       sendJson(res, 500, oauthError("server_error", "Rinnovo fallito."));
     }
     return;
@@ -207,3 +208,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
   sendJson(res, 400, oauthError("unsupported_grant_type", "Grant non supportato."));
 }
+
+export default withErrorReport(handler);

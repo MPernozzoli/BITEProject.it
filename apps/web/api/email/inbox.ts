@@ -1,4 +1,5 @@
 import { createInboxHandler } from "@pynkstudio/mailapp/node";
 import { mailContext } from "../../src/server/mail.js";
+import { withErrorReport } from "../../src/server/error-report.js";
 
-export default createInboxHandler(mailContext);
+export default withErrorReport(createInboxHandler(mailContext));

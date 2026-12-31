@@ -7,6 +7,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { McpAuth } from "./context.js";
+import { logError } from "../error-report.js";
 
 /** Oltre questa lunghezza un valore stringa viene troncato prima di finire in audit. */
 const MAX_ARG_CHARS = 400;
@@ -59,7 +60,7 @@ export async function findIdempotentResult(
     .eq("outcome", "ok")
     .maybeSingle();
   if (error) {
-    console.error("[mcp/audit] idempotency lookup failed", error);
+    logError("[mcp/audit] idempotency lookup failed", error);
     return null;
   }
   if (!data) return null;
@@ -90,7 +91,7 @@ export async function beginAudit(
   if (error) {
     // L'audit non deve impedire il lavoro, ma va rumoroso nei log: una chiamata
     // non tracciata è comunque un buco.
-    console.error("[mcp/audit] insert failed", error);
+    logError("[mcp/audit] insert failed", error);
     return { id: null, startedAt };
   }
   return { id: (data as { id: string } | null)?.id ?? null, startedAt };
@@ -126,7 +127,7 @@ export async function finishAudit(
       ...(patch.clearIdempotency ? { client_request_id: null } : {}),
     })
     .eq("id", handle.id);
-  if (error) console.error("[mcp/audit] update failed", error);
+  if (error) logError("[mcp/audit] update failed", error);
 }
 
 export type RateLimitKind = "read" | "write" | "email";
@@ -152,7 +153,7 @@ export async function consumeRateLimit(
     p_window_seconds: windowSeconds,
   });
   if (error) {
-    console.error("[mcp/audit] rate limit rpc failed", error);
+    logError("[mcp/audit] rate limit rpc failed", error);
     // Un guasto del contatore non deve bloccare l'operatività admin.
     return true;
   }

@@ -16,12 +16,13 @@ import { authFailureMessage, authFailureStatus, authenticate } from "../../src/s
 import { buildMcpServer } from "../../src/server/mcp/server.js";
 import type { McpContext } from "../../src/server/mcp/context.js";
 import { resolveOrigin, resourceUrl } from "../../src/server/mcp/oauth.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 function siteUrl(): string {
   return (process.env.PUBLIC_SITE_URL || process.env.VITE_SITE_URL || "https://biteproject.it").replace(/\/$/, "");
 }
 
-export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const nodeReq = req as unknown as NodeRequest;
   const nodeRes = res as unknown as NodeResponse;
 
@@ -35,7 +36,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   try {
     service = createServiceClient();
   } catch (error) {
-    console.error("[mcp] service client unavailable", error);
+    logError("[mcp] service client unavailable", error);
     sendJson(nodeRes, 500, { error: "server_misconfigured" });
     return;
   }
@@ -91,9 +92,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     await server.connect(transport);
     await transport.handleRequest(req, res, body);
   } catch (error) {
-    console.error("[mcp] request failed", error);
+    logError("[mcp] request failed", error);
     if (!res.headersSent) {
       sendJson(nodeRes, 500, { error: "internal_error" });
     }
   }
 }
+
+export default withErrorReport(handler);

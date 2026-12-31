@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { reloadForStaleChunk } from "./lib/stale-chunk-reload";
+import { installErrorReporting } from "@shared/errors/report";
+
+installErrorReporting("data");
 
 // A tab left open across a deploy will eventually try to fetch a lazy-loaded
 // chunk whose content hash no longer exists on the CDN. Vite dispatches this

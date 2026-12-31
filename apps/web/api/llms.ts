@@ -7,6 +7,8 @@
  * canonical host.
  */
 
+import { withErrorReport } from "../src/server/error-report.js";
+
 const FALLBACK_SUPABASE_URL = "https://ekwloweuicrqjjgabfdp.supabase.co";
 
 interface NodeRequest {
@@ -19,7 +21,7 @@ interface NodeResponse {
   end(body: string): void;
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   const baseUrl = process.env.VITE_SUPABASE_URL || FALLBACK_SUPABASE_URL;
   const url = new URL(req.url || "/", "https://biteproject.it");
   const full = url.searchParams.get("full") === "1" || url.searchParams.get("path") === "/llms-full.txt";
@@ -41,3 +43,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     res.end("LLMs feed upstream unreachable");
   }
 }
+
+export default withErrorReport(handler);

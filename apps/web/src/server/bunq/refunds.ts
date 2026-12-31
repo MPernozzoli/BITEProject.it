@@ -10,6 +10,7 @@ import {
   isRefundableAlias,
   type BunqCounterpartyAlias,
 } from "./payment-requests.js";
+import { logError } from "../error-report.js";
 
 export type RefundTrigger =
   | "admin_cancelled"
@@ -647,7 +648,7 @@ export async function submitManualRefund(
 
     // Not the traveller's problem (insufficient balance, transient Bunq error): accept the
     // request, stay quiet about the cause, and let an admin retry it.
-    console.error("[bookings/refund] payout queued after failure", error);
+    logError("[bookings/refund] payout queued after failure", error);
     return { amountEur: centsToEur(refundCents), reference, queued: true };
   }
 

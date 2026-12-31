@@ -38,6 +38,7 @@ import {
 import { refundLateCancelledDeposit, type DepositRefundRow } from "../../src/server/bunq/refunds.js";
 import { enqueueAdminBookingNotification, enqueueBookingNotification } from "../../src/server/bunq/deposit-resolver.js";
 import { sendJson, type NodeRequest, type NodeResponse } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 // Bounds how far back the sweep looks: a deposit cancelled longer ago than this was almost
 // certainly already handled by an earlier run, or is old enough that manual follow-up (refunds,
@@ -88,7 +89,7 @@ async function notifyLatePayment(
   });
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -121,6 +122,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     .limit(BATCH_LIMIT);
 
   if (error) {
+    logError("[cron/reconcile-expired-bunq-links] query failed", error);
     sendJson(res, 500, { error: error.message });
     return;
   }
@@ -181,7 +183,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     } catch (itemError) {
       // One bad item (a request Bunq already can't find, a transient API error) must never
       // block the rest of the batch — same resilience posture as the webhook handler.
-      console.error("[cron/reconcile-expired-bunq-links] item failed", deposit.id, itemError);
+      logError("[cron/reconcile-expired-bunq-links] item failed", deposit.id, itemError);
       failed.push({
         depositId: deposit.id,
         error: itemError instanceof Error ? itemError.message : String(itemError),
@@ -191,3 +193,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
   sendJson(res, 200, { scanned: candidates.length, revoked, reconciled, refunded, refundPending, failed });
 }
+
+export default withErrorReport(handler);

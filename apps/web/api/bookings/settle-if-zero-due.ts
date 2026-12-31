@@ -27,13 +27,14 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 type Body = {
   bookingRequestId?: string;
   participantId?: string | null;
 };
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -88,7 +89,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         ? error.status
         : 500;
     const message = error instanceof Error ? error.message : "settle_if_zero_due_failed";
-    console.error("[bookings/settle-if-zero-due] failed", error);
+    logError("[bookings/settle-if-zero-due] failed", error);
     sendJson(res, statusCode, { error: message });
   }
 }
+
+export default withErrorReport(handler);

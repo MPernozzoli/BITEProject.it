@@ -20,6 +20,7 @@ import { accountPath, bunqConfigured, bunqRequest, environment } from "../../../
 import { extractReference } from "../../../src/server/bunq/payment-requests.js";
 import { createServiceClient } from "../../../src/server/bunq/supabase.js";
 import { bearerToken, firstQueryParam, sendJson, type NodeRequest, type NodeResponse } from "../../../src/server/http.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
 const WEBHOOK_PATH = "/api/payments/bunq/webhook";
 const WEBHOOK_CATEGORIES = ["MUTATION", "REQUEST"] as const;
@@ -115,7 +116,7 @@ async function dryRunIncoming(count: number) {
   );
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET" && req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -157,7 +158,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       incoming: await dryRunIncoming(count),
     });
   } catch (error) {
-    console.error("[bunq/webhook-setup] failed", error);
+    logError("[bunq/webhook-setup] failed", error);
     sendJson(res, 500, { error: error instanceof Error ? error.message : "webhook_setup_failed" });
   }
 }
+
+export default withErrorReport(handler);

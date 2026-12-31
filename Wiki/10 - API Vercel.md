@@ -50,6 +50,17 @@ La scelta tra pagamento online e bonifico avviene in `PaymentMethodDialog` dopo 
 | `index.ts` | POST/GET/DELETE | server MCP del backoffice su `/api/mcp` (alias `/mcp`): trasporto Streamable HTTP stateless, autenticato con token `bite_mcp_...` e ruolo admin ancora valido. Espone i tool di piano editoriale, articoli e newsletter |
 | `tokens.ts` | GET/POST/DELETE | emissione, elenco e revoca dei token MCP; autenticato con l'access token Supabase dell'admin. Il valore in chiaro del token esiste solo nella risposta alla POST |
 
+## 🚨 Registro errori (PynkStudio)
+| Endpoint | Metodo | Scopo |
+|---|---|---|
+| `errors.ts` | POST | riceve gli errori del browser delle quattro app (`shared/errors/report.ts`) e li inoltra; solo same-origin, max 16 KB, max 20/min per client, campi scelti uno a uno, risponde `204` |
+
+Lato server `apps/web/src/server/error-report.ts`: `withErrorReport` avvolge ogni funzione (eccezioni non gestite e risposte 5xx), `logError` sostituisce `console.error` dove l'errore è gestito (anche i webhook che rispondono comunque `200`). Email, telefoni, IBAN, token e query string vengono tolti prima dell'invio a `https://admin.pynkstudio.eu/api/ingest/errors`. Serve `PYNK_ERRORS_KEY`; senza, non parte nulla.
+
+**Una funzione nuova in `api/` va esportata con `export default withErrorReport(handler)`.**
+
+Non coperti: Edge middleware (`middleware.ts`), Edge Functions Supabase, errori catturati senza `logError`, errori del browser prima del caricamento del bundle.
+
 ## Note
 - Il rendering delle immagini OG vive in `apps/web/src/server/og/` (`route-map.ts`, `raster.ts`, `png.ts`, `font.ts`): niente `sharp` né `canvas`, solo `node:zlib` — il runtime serverless non ha binari nativi.
 - La logica MCP server-side vive in `apps/web/src/server/mcp/` (`server.ts`, `registry.ts`, `auth.ts`, `audit.ts`, `markdown.ts`, `tools/`).

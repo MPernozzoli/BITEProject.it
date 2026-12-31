@@ -27,8 +27,9 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../../src/server/http.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -162,20 +163,22 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
               phase: fullPayment ? "balance" : inferredPhase,
             });
           } catch (error) {
-            console.error("[bunq/status] payment notification enqueue failed", error);
+            logError("[bunq/status] payment notification enqueue failed", error);
           }
           await clearBookingPaymentDeadlineIfSettled(db, bookingRequestId);
           sendJson(res, 200, { status: "paid", amountEur: row.amount_cents / 100 });
           return;
         }
       } catch (error) {
-        console.error("[bunq/status] live check failed", error);
+        logError("[bunq/status] live check failed", error);
       }
     }
 
     sendJson(res, 200, { status: row.status, amountEur: row.amount_cents / 100 });
   } catch (error) {
-    console.error("[bunq/status] failed", error);
+    logError("[bunq/status] failed", error);
     sendJson(res, 500, { error: "status_failed" });
   }
 }
+
+export default withErrorReport(handler);

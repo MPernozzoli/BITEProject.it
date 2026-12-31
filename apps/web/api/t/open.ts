@@ -9,5 +9,6 @@
 import { createNodeOpenHandler } from "@pynkstudio/newsletterapp/node";
 
 import { getNewsletterContext } from "../../src/server/newsletter.js";
+import { withErrorReport } from "../../src/server/error-report.js";
 
-export default createNodeOpenHandler(getNewsletterContext);
+export default withErrorReport(createNodeOpenHandler(getNewsletterContext));

@@ -88,6 +88,7 @@ Mail admin e invio Resend:
 - `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_ANON_KEY`/`VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel per autenticare admin e scrivere lo storico mail.
 - `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_VAPID_SUBJECT` in Vercel per notificare gli admin quando arrivano nuove mail.
 - `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Vercel per generare token delle room BITE Crew.
+- `PYNK_ERRORS_KEY` in Vercel: chiave del registro errori PynkStudio, solo server (mai con prefisso `VITE_`) → [[10 - API Vercel]].
 - `MCP_TOKEN_PEPPER` in Vercel (≥32 caratteri, generato a caso): è il pepper dell'HMAC con cui `/api/mcp` hasha i token del server MCP admin → [[25 - MCP Admin]]. Senza, l'endpoint rifiuta ogni richiesta invece di accettare hash riproducibili.
 - Le Supabase Edge Functions automatiche usano `mail.biteproject.it` come sender domain.
 

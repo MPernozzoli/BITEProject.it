@@ -7,8 +7,9 @@
  */
 import { handlePreflight, sendJson, setPublicCors, type NodeRequest, type NodeResponse } from "../../../src/server/http.js";
 import { authorizationServerMetadata, resolveOrigin } from "../../../src/server/mcp/oauth.js";
+import { withErrorReport } from "../../../src/server/error-report.js";
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (handlePreflight(req, res, "GET")) return;
 
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -25,3 +26,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   res.setHeader("Cache-Control", "public, max-age=3600");
   res.end(JSON.stringify(authorizationServerMetadata(resolveOrigin(req.headers))));
 }
+
+export default withErrorReport(handler);

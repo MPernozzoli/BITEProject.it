@@ -44,6 +44,7 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 class ApplyWithProposalError extends Error {
   status: number;
@@ -81,7 +82,7 @@ function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -250,7 +251,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       sendJson(res, error.status, { error: error.message });
       return;
     }
-    console.error("[bookings/apply-with-proposal] failed", error);
+    logError("[bookings/apply-with-proposal] failed", error);
     sendJson(res, 500, { error: "apply_with_proposal_failed" });
   }
 }
+
+export default withErrorReport(handler);

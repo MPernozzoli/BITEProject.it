@@ -19,6 +19,7 @@ import {
   type VoyageType,
 } from "../../src/server/og/route-map.js";
 import type { NodeRequest, NodeResponse } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 const SITE_URL = "https://biteproject.it";
 const FALLBACK_IMAGE = `${SITE_URL}/og-image.jpeg`;
@@ -88,7 +89,7 @@ const redirectToFallback = (res: NodeResponse) => {
   res.end();
 };
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   const url = new URL(req.url || "/", SITE_URL);
   const ref = (url.searchParams.get("slug") || url.searchParams.get("id") || "").trim();
   if (!ref) return redirectToFallback(res);
@@ -147,7 +148,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
     res.end(png);
   } catch (error) {
-    console.error("[og/voyage] rendering fallito", error);
+    logError("[og/voyage] rendering fallito", error);
     redirectToFallback(res);
   }
 }
+
+export default withErrorReport(handler);

@@ -9,6 +9,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMcpScope, type McpAuth, type McpScope } from "./context.js";
+import { logError } from "../error-report.js";
 
 const TOKEN_PREFIX = "bite_mcp_";
 /** Caratteri del token in chiaro conservati per riconoscerlo in lista. */
@@ -112,7 +113,7 @@ export async function authenticate(
     .maybeSingle();
 
   if (error) {
-    console.error("[mcp/auth] token lookup failed", error);
+    logError("[mcp/auth] token lookup failed", error);
     return { ok: false, reason: "invalid_token" };
   }
   const row = data as TokenRow | null;
@@ -130,7 +131,7 @@ export async function authenticate(
     _role: "admin",
   });
   if (roleError) {
-    console.error("[mcp/auth] has_role failed", roleError);
+    logError("[mcp/auth] has_role failed", roleError);
     return { ok: false, reason: "not_admin" };
   }
   if (!isAdmin) return { ok: false, reason: "not_admin" };
@@ -141,7 +142,7 @@ export async function authenticate(
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", row.id)
     .then(({ error: updateError }) => {
-      if (updateError) console.error("[mcp/auth] last_used_at update failed", updateError);
+      if (updateError) logError("[mcp/auth] last_used_at update failed", updateError);
     });
 
   let email: string | null = null;
@@ -149,7 +150,7 @@ export async function authenticate(
     const { data: userData } = await service.auth.admin.getUserById(row.user_id);
     email = userData?.user?.email ?? null;
   } catch (userError) {
-    console.error("[mcp/auth] getUserById failed", userError);
+    logError("[mcp/auth] getUserById failed", userError);
   }
 
   const scopes = (row.scopes ?? []).filter(isMcpScope) as McpScope[];

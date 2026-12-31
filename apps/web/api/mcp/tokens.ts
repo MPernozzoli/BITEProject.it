@@ -26,6 +26,7 @@ import {
 } from "../../src/server/http.js";
 import { generateToken } from "../../src/server/mcp/auth.js";
 import { DEFAULT_MCP_SCOPES, MCP_SCOPES, isMcpScope } from "../../src/server/mcp/context.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 const MAX_ACTIVE_TOKENS = 20;
 const DEFAULT_EXPIRY_DAYS = 90;
@@ -118,7 +119,7 @@ function toSessions(rows: TokenRow[]): McpSession[] {
   return sessions.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   const method = req.method ?? "GET";
   if (!["GET", "POST", "PATCH", "DELETE"].includes(method)) {
     res.setHeader("Allow", "GET, POST, PATCH, DELETE");
@@ -138,7 +139,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     service = createServiceClient();
     authClient = createAuthClient();
   } catch (error) {
-    console.error("[mcp/tokens] supabase client unavailable", error);
+    logError("[mcp/tokens] supabase client unavailable", error);
     sendJson(res, 500, { error: "server_misconfigured" });
     return;
   }
@@ -168,7 +169,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false });
     if (error) {
-      console.error("[mcp/tokens] list failed", error);
+      logError("[mcp/tokens] list failed", error);
       sendJson(res, 500, { error: "list_failed" });
       return;
     }
@@ -210,7 +211,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
     if (targetError) {
-      console.error("[mcp/tokens] patch lookup failed", targetError);
+      logError("[mcp/tokens] patch lookup failed", targetError);
       sendJson(res, 500, { error: "update_failed" });
       return;
     }
@@ -227,7 +228,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
     const { error: updateError } = await update;
     if (updateError) {
-      console.error("[mcp/tokens] patch failed", updateError);
+      logError("[mcp/tokens] patch failed", updateError);
       sendJson(res, 500, { error: "update_failed" });
       return;
     }
@@ -270,7 +271,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
     const { error } = await revoke;
     if (error) {
-      console.error("[mcp/tokens] revoke failed", error);
+      logError("[mcp/tokens] revoke failed", error);
       sendJson(res, 500, { error: "revoke_failed" });
       return;
     }
@@ -322,7 +323,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   try {
     created = generateToken();
   } catch (error) {
-    console.error("[mcp/tokens] pepper unset", error);
+    logError("[mcp/tokens] pepper unset", error);
     sendJson(res, 500, { error: "server_misconfigured", message: "MCP_TOKEN_PEPPER non configurato." });
     return;
   }
@@ -340,7 +341,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     .select(LIST_COLUMNS)
     .maybeSingle();
   if (error) {
-    console.error("[mcp/tokens] create failed", error);
+    logError("[mcp/tokens] create failed", error);
     sendJson(res, 500, { error: "create_failed" });
     return;
   }
@@ -351,3 +352,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     record: data,
   });
 }
+
+export default withErrorReport(handler);

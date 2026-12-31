@@ -15,6 +15,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { generateToken, hashToken } from "./auth.js";
 import { MCP_SCOPES, isMcpScope, type McpScope } from "./context.js";
+import { logError } from "../error-report.js";
 
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -165,7 +166,7 @@ export async function loadClient(service: SupabaseClient, clientId: string): Pro
     .eq("client_id", clientId)
     .maybeSingle();
   if (error) {
-    console.error("[mcp/oauth] client lookup failed", error);
+    logError("[mcp/oauth] client lookup failed", error);
     return null;
   }
   const client = data as OAuthClient | null;
@@ -257,7 +258,7 @@ export async function loadAuthorizationCode(service: SupabaseClient, code: strin
     .eq("code_hash", hashToken(code))
     .maybeSingle();
   if (error) {
-    console.error("[mcp/oauth] code lookup failed", error);
+    logError("[mcp/oauth] code lookup failed", error);
     return null;
   }
   return (data as StoredCode | null) ?? null;
@@ -268,7 +269,7 @@ export async function markCodeConsumed(service: SupabaseClient, id: string): Pro
     .from("admin_mcp_oauth_codes")
     .update({ consumed_at: new Date().toISOString() })
     .eq("id", id);
-  if (error) console.error("[mcp/oauth] code consume failed", error);
+  if (error) logError("[mcp/oauth] code consume failed", error);
 }
 
 /** Pulizia opportunistica: i code vivono cinque minuti, non serve un cron. */
@@ -277,7 +278,7 @@ export async function purgeExpiredCodes(service: SupabaseClient): Promise<void> 
     .from("admin_mcp_oauth_codes")
     .delete()
     .lt("expires_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
-  if (error) console.error("[mcp/oauth] code purge failed", error);
+  if (error) logError("[mcp/oauth] code purge failed", error);
 }
 
 // ============================================================================
@@ -352,7 +353,7 @@ export async function loadRefreshToken(service: SupabaseClient, token: string): 
     .eq("token_hash", hashToken(token))
     .maybeSingle();
   if (error) {
-    console.error("[mcp/oauth] refresh lookup failed", error);
+    logError("[mcp/oauth] refresh lookup failed", error);
     return null;
   }
   const row = data as RefreshRow | null;
@@ -366,7 +367,7 @@ export async function revokeToken(service: SupabaseClient, id: string): Promise<
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", id)
     .is("revoked_at", null);
-  if (error) console.error("[mcp/oauth] revoke failed", error);
+  if (error) logError("[mcp/oauth] revoke failed", error);
 }
 
 /**
@@ -381,7 +382,7 @@ export async function revokeClientGrant(service: SupabaseClient, clientId: strin
     .eq("client_id", clientId)
     .eq("user_id", userId)
     .is("revoked_at", null);
-  if (error) console.error("[mcp/oauth] grant revoke failed", error);
+  if (error) logError("[mcp/oauth] grant revoke failed", error);
 }
 
 export function oauthError(error: string, description: string) {

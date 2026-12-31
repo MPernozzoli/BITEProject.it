@@ -22,10 +22,11 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 type Body = { depositId?: string; percentOverride?: number };
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -66,7 +67,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         ? error.status
         : 500;
     const message = error instanceof Error ? error.message : "refund_deposit_failed";
-    if (statusCode >= 500) console.error("[bookings/refund-deposit] failed", error);
+    if (statusCode >= 500) logError("[bookings/refund-deposit] failed", error);
     sendJson(res, statusCode, { error: message });
   }
 }
+
+export default withErrorReport(handler);

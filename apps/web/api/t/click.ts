@@ -15,5 +15,6 @@
 import { createNodeClickHandler } from "@pynkstudio/newsletterapp/node";
 
 import { getNewsletterContext } from "../../src/server/newsletter.js";
+import { withErrorReport } from "../../src/server/error-report.js";
 
-export default createNodeClickHandler(getNewsletterContext);
+export default withErrorReport(createNodeClickHandler(getNewsletterContext));

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { isStaleChunkError, reloadForStaleChunk } from "@/lib/stale-chunk-reload";
+import { reportBrowserError } from "@shared/errors/report";
 
 type Props = { children: ReactNode };
 type State = { hasError: boolean };
@@ -18,9 +19,8 @@ export class AppErrorBoundary extends Component<Props, State> {
     // main.tsx: some chunk-load failures reach the boundary directly rather
     // than going through Vite's preload event. Auto-reload once; if that was
     // just tried, fall through to the manual "Ricarica" UI below.
-    if (isStaleChunkError(error)) {
-      reloadForStaleChunk();
-    }
+    if (isStaleChunkError(error) && reloadForStaleChunk()) return;
+    reportBrowserError("boundary", error);
   }
 
   render(): ReactNode {

@@ -11,6 +11,8 @@
  * the same data the SPA itself renders.
  */
 
+import { withErrorReport } from "../src/server/error-report.js";
+
 const SITE_URL = "https://biteproject.it";
 const SITE_NAME = "BITE";
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpeg`;
@@ -962,7 +964,7 @@ interface NodeResponse {
   end(body: string): void;
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   // req.url is path-relative on the Node runtime; the base is ignored if absolute.
   const url = new URL(req.url || "/", SITE_URL);
   const rawPath = url.searchParams.get("path") || "/";
@@ -980,3 +982,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   res.setHeader("X-Bite-Prerender", "1");
   res.end(html);
 }
+
+export default withErrorReport(handler);

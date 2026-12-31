@@ -19,6 +19,7 @@ import {
   type NodeResponse,
 } from "../../../src/server/http.js";
 import { generateClientId, oauthError, parseRegistrationRequest } from "../../../src/server/mcp/oauth.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
 function clientIp(req: NodeRequest): string {
   const header = req.headers["x-forwarded-for"];
@@ -26,7 +27,7 @@ function clientIp(req: NodeRequest): string {
   return (value || "").split(",")[0]?.trim() || "unknown";
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (handlePreflight(req, res, "POST")) return;
   setPublicCors(res, "POST");
 
@@ -40,7 +41,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   try {
     service = createServiceClient();
   } catch (error) {
-    console.error("[mcp/oauth/register] service client unavailable", error);
+    logError("[mcp/oauth/register] service client unavailable", error);
     sendJson(res, 500, oauthError("server_error", "Server non configurato."));
     return;
   }
@@ -81,7 +82,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     software_id: parsed.software_id,
   });
   if (error) {
-    console.error("[mcp/oauth/register] insert failed", error);
+    logError("[mcp/oauth/register] insert failed", error);
     sendJson(res, 500, oauthError("server_error", "Registrazione fallita."));
     return;
   }
@@ -96,3 +97,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     client_id_issued_at: Math.floor(Date.now() / 1000),
   });
 }
+
+export default withErrorReport(handler);

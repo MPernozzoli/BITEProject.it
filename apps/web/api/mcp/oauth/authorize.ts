@@ -19,6 +19,7 @@ import {
   loadClient,
   resolveOrigin,
 } from "../../../src/server/mcp/oauth.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
 function redirect(res: NodeResponse, location: string): void {
   res.statusCode = 302;
@@ -35,7 +36,7 @@ function errorRedirect(res: NodeResponse, redirectUri: string, error: string, de
   redirect(res, url.toString());
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     sendJson(res, 405, { error: "method_not_allowed" });
@@ -51,7 +52,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
   try {
     service = createServiceClient();
   } catch (error) {
-    console.error("[mcp/oauth/authorize] service client unavailable", error);
+    logError("[mcp/oauth/authorize] service client unavailable", error);
     sendJson(res, 500, { error: "server_error" });
     return;
   }
@@ -105,3 +106,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
   redirect(res, consent.toString());
 }
+
+export default withErrorReport(handler);

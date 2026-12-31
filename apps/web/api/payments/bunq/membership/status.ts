@@ -13,8 +13,9 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../../../src/server/http.js";
+import { logError, withErrorReport } from "../../../../src/server/error-report.js";
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -110,7 +111,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
     sendJson(res, 200, { status: row.status, amountEur: row.amount_cents / 100 });
   } catch (error) {
-    console.error("[bunq/membership/status] failed", error);
+    logError("[bunq/membership/status] failed", error);
     sendJson(res, 500, { error: "membership_status_failed" });
   }
 }
+
+export default withErrorReport(handler);

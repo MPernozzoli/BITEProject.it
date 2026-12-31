@@ -15,5 +15,6 @@
 import { createNodeUnsubscribeHandler } from "@pynkstudio/newsletterapp/node";
 
 import { getNewsletterContext } from "../../src/server/newsletter.js";
+import { withErrorReport } from "../../src/server/error-report.js";
 
-export default createNodeUnsubscribeHandler(getNewsletterContext);
+export default withErrorReport(createNodeUnsubscribeHandler(getNewsletterContext));

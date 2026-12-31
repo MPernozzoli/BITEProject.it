@@ -7,6 +7,7 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 const livekitUrl = () => process.env.LIVEKIT_URL || process.env.PUBLIC_LIVEKIT_URL || process.env.VITE_LIVEKIT_URL || "";
 const livekitApiKey = () => process.env.LIVEKIT_API_KEY || "";
@@ -14,7 +15,7 @@ const livekitApiSecret = () => process.env.LIVEKIT_API_SECRET || "";
 
 const roomNameFor = (eventId: string) => `bite-crew-${eventId}`;
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -114,7 +115,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       isAdmin: Boolean(isAdmin),
     });
   } catch (error) {
-    console.error("[community/livekit-token] failed", error);
+    logError("[community/livekit-token] failed", error);
     sendJson(res, 500, { error: "livekit_token_failed" });
   }
 }
+
+export default withErrorReport(handler);

@@ -11,6 +11,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { beginAudit, consumeRateLimit, finishAudit, findIdempotentResult, rateLimitMessage, type RateLimitKind } from "./audit.js";
 import { McpToolError, requireScope, type McpContext, type McpScope } from "./context.js";
+import { logError } from "../error-report.js";
 
 /** Risultato di un tool: un riassunto leggibile più, se serve, i dati grezzi. */
 export interface ToolOutcome {
@@ -142,7 +143,9 @@ export function registerTool<Shape extends z.ZodRawShape>(
             : error instanceof Error
               ? error.message
               : String(error);
-        console.error(`[mcp] tool ${def.name} failed`, error);
+        // Un McpToolError è una risposta prevista al client, non un guasto.
+        const log = error instanceof McpToolError ? console.error : logError;
+        log(`[mcp] tool ${def.name} failed`, error);
         await finishAudit(ctx.service, audit, { outcome: "error", error: message });
         return { isError: true, content: [textContent(message)] };
       }

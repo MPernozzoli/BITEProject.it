@@ -7,6 +7,8 @@
  * Exposed as /sitemap-live.xml via the rewrite in vercel.json.
  */
 
+import { withErrorReport } from "../src/server/error-report.js";
+
 const FALLBACK_SUPABASE_URL = "https://ekwloweuicrqjjgabfdp.supabase.co";
 
 interface NodeResponse {
@@ -15,7 +17,7 @@ interface NodeResponse {
   end(body: string): void;
 }
 
-export default async function handler(_req: unknown, res: NodeResponse): Promise<void> {
+async function handler(_req: unknown, res: NodeResponse): Promise<void> {
   const baseUrl = process.env.VITE_SUPABASE_URL || FALLBACK_SUPABASE_URL;
 
   try {
@@ -35,3 +37,5 @@ export default async function handler(_req: unknown, res: NodeResponse): Promise
     res.end("Sitemap upstream unreachable");
   }
 }
+
+export default withErrorReport(handler);

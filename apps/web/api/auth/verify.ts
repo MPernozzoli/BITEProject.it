@@ -1,4 +1,5 @@
 import { firstQueryParam, type NodeRequest, type NodeResponse } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 /**
  * Proxy del link di verifica delle email di autenticazione.
@@ -49,7 +50,7 @@ function redirect(res: NodeResponse, location: string): void {
   res.end();
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.statusCode = 405;
     res.setHeader("Allow", "GET, HEAD");
@@ -75,7 +76,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     process.env.VITE_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !anonKey) {
-    console.error("[auth/verify] SUPABASE_URL o anon key non configurati");
+    logError("[auth/verify] SUPABASE_URL o anon key non configurati");
     redirect(res, `${SITE_URL}/login`);
     return;
   }
@@ -92,3 +93,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
   redirect(res, target.toString());
 }
+
+export default withErrorReport(handler);

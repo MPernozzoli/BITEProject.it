@@ -27,8 +27,9 @@ import {
   resolveOrigin,
   resourceUrl,
 } from "../../../src/server/mcp/oauth.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST" && req.method !== "GET") {
     res.setHeader("Allow", "GET, POST");
     sendJson(res, 405, { error: "method_not_allowed" });
@@ -47,7 +48,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
     service = createServiceClient();
     authClient = createAuthClient();
   } catch (error) {
-    console.error("[mcp/oauth/approve] supabase client unavailable", error);
+    logError("[mcp/oauth/approve] supabase client unavailable", error);
     sendJson(res, 500, oauthError("server_error", "Server non configurato."));
     return;
   }
@@ -141,7 +142,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       resource,
     });
   } catch (error) {
-    console.error("[mcp/oauth/approve] code creation failed", error);
+    logError("[mcp/oauth/approve] code creation failed", error);
     sendJson(res, 500, oauthError("server_error", "Emissione del codice fallita."));
     return;
   }
@@ -152,3 +153,5 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
   sendJson(res, 200, { redirect_to: target.toString() });
 }
+
+export default withErrorReport(handler);

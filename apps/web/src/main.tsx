@@ -3,6 +3,9 @@ import "./index.css";
 import { captureAttribution } from "./lib/attribution";
 import { registerServiceWorker } from "./lib/pwa";
 import { reloadForStaleChunk } from "./lib/stale-chunk-reload";
+import { installErrorReporting } from "@shared/errors/report";
+
+installErrorReporting("web");
 
 // I tracker di sorgente (utm_*, fbclid, referrer) vivono nell'URL solo fino al
 // primo click interno: si leggono qui, prima che React monti e che il router

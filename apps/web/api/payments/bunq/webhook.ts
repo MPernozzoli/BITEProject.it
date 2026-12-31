@@ -20,6 +20,7 @@ import {
 import { extractReference, getBunqPaymentRequest } from "../../../src/server/bunq/payment-requests.js";
 import { firstQueryParam, readJsonBody, sendJson, type NodeRequest, type NodeResponse } from "../../../src/server/http.js";
 import { timingSafeEqual } from "node:crypto";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
 
 type BunqNotificationPayload = {
@@ -85,7 +86,7 @@ async function markPaidByBunqRequestId(requestId: number): Promise<boolean> {
   try {
     payerAlias = (await getBunqPaymentRequest(requestId)).counterpartyAlias;
   } catch (error) {
-    console.error("[bunq/webhook] request-inquiry fetch failed", error);
+    logError("[bunq/webhook] request-inquiry fetch failed", error);
   }
   await db
     .from("voyage_booking_deposits")
@@ -99,12 +100,12 @@ async function markPaidByBunqRequestId(requestId: number): Promise<boolean> {
   try {
     await enqueuePaymentReceivedForDeposit(db, row);
   } catch (error) {
-    console.error("[bunq/webhook] payment notification enqueue failed", error);
+    logError("[bunq/webhook] payment notification enqueue failed", error);
   }
   try {
     await clearBookingPaymentDeadlineIfSettled(db, row.booking_request_id);
   } catch (error) {
-    console.error("[bunq/webhook] settling payment failed", error);
+    logError("[bunq/webhook] settling payment failed", error);
   }
   return true;
 }
@@ -160,12 +161,12 @@ async function markPaidByReference(params: {
   try {
     await enqueuePaymentReceivedForDeposit(db, row);
   } catch (error) {
-    console.error("[bunq/webhook] payment notification enqueue failed", error);
+    logError("[bunq/webhook] payment notification enqueue failed", error);
   }
   try {
     await clearBookingPaymentDeadlineIfSettled(db, row.booking_request_id);
   } catch (error) {
-    console.error("[bunq/webhook] settling payment failed", error);
+    logError("[bunq/webhook] settling payment failed", error);
   }
   return true;
 }
@@ -206,7 +207,7 @@ async function enqueuePaymentReceivedForDeposit(
   });
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -254,7 +255,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
           amountValue = amountValue ?? payments[0]?.Payment?.amount?.value;
           payerAlias = payerAlias ?? payments[0]?.Payment?.counterparty_alias ?? null;
         } catch (error) {
-          console.error("[bunq/webhook] payment fetch failed", error);
+          logError("[bunq/webhook] payment fetch failed", error);
         }
       }
       const reference = extractReference(description);
@@ -269,8 +270,10 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
 
     sendJson(res, 200, { matched: false });
   } catch (error) {
-    console.error("[bunq/webhook] failed", error);
+    logError("[bunq/webhook] failed", error);
     // Still answer 200: a 5xx makes Bunq retry a payload we can't process.
     sendJson(res, 200, { matched: false });
   }
 }
+
+export default withErrorReport(handler);

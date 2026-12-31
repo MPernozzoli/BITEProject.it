@@ -15,6 +15,7 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../src/server/http.js";
+import { logError, withErrorReport } from "../../src/server/error-report.js";
 
 type Body = {
   bookingRequestId?: string;
@@ -39,7 +40,7 @@ function eventFor(trigger: RefundTrigger): "cancelled" | "rejected" {
   return trigger === "admin_rejected" || trigger === "user_rejected_contribution_counter" ? "rejected" : "cancelled";
 }
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -122,7 +123,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         ? error.status
         : 500;
     const message = error instanceof Error ? error.message : "booking_status_failed";
-    console.error("[bookings/status] failed", error);
+    logError("[bookings/status] failed", error);
     sendJson(res, statusCode, { error: message });
   }
 }
+
+export default withErrorReport(handler);

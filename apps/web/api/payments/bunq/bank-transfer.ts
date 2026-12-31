@@ -28,8 +28,9 @@ import {
   type NodeRequest,
   type NodeResponse,
 } from "../../../src/server/http.js";
+import { logError, withErrorReport } from "../../../src/server/error-report.js";
 
-export default async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
+async function handler(req: NodeRequest, res: NodeResponse): Promise<void> {
   if (req.method !== "POST") {
     sendJson(res, 405, { error: "method_not_allowed" });
     return;
@@ -110,7 +111,7 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
         expiresAt,
       });
     } catch (error) {
-      console.error("[bunq/bank-transfer] payment notification enqueue failed", error);
+      logError("[bunq/bank-transfer] payment notification enqueue failed", error);
     }
 
     sendJson(res, 200, {
@@ -128,7 +129,9 @@ export default async function handler(req: NodeRequest, res: NodeResponse): Prom
       sendJson(res, error.status, error.body);
       return;
     }
-    console.error("[bunq/bank-transfer] failed", error);
+    logError("[bunq/bank-transfer] failed", error);
     sendJson(res, 500, { error: "bank_transfer_request_failed" });
   }
 }
+
+export default withErrorReport(handler);
