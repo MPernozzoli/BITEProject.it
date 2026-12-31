@@ -103,6 +103,7 @@ type MailboxResponse = {
     sent?: number;
   };
   fromOptions: FromOption[];
+  truncated?: boolean;
 };
 
 const MAX_COMPOSE_ATTACHMENT_BYTES = 3 * 1024 * 1024;
@@ -353,6 +354,7 @@ const AdminMail = () => {
   const [fromOptions, setFromOptions] = useState<FromOption[]>(fallbackFromOptions);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchTruncated, setSearchTruncated] = useState(false);
   const hasLoadedRef = useRef(false);
   const selectedIdRef = useRef<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -489,6 +491,7 @@ const AdminMail = () => {
           return stillOpen ? [stillOpen, ...data.messages] : data.messages;
         });
         setCounts(data.counts ?? {});
+        setSearchTruncated(Boolean(data.truncated));
         setFromOptions(data.fromOptions?.length ? data.fromOptions : fallbackFromOptions);
         setSelectedId((current) => {
           if (requestedMessageId && data.messages.some((message) => message.id === requestedMessageId)) return requestedMessageId;
@@ -775,6 +778,11 @@ const AdminMail = () => {
           <main className="mail-workspace glass-panel rounded-[30px] overflow-hidden">
             <div className="grid min-h-[min(720px,calc(100dvh-13rem))] grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[380px_minmax(0,1fr)]">
               <div className={`border-b border-border/70 lg:border-b-0 lg:border-r ${isMobileMessageOpen ? "hidden md:block" : ""}`}>
+                {searchTruncated && !loading && (
+                  <p role="status" className="border-b border-border/70 px-6 py-3 text-xs text-muted-foreground">
+                    Ricerca per data limitata ai messaggi più recenti: i più vecchi potrebbero mancare.
+                  </p>
+                )}
                 {loading ? (
                   <div className="p-6 text-sm text-muted-foreground">Caricamento mail...</div>
                 ) : messages.length === 0 ? (

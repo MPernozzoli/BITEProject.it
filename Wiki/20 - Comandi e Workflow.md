@@ -112,9 +112,7 @@ I test dei tool girano con il resto della suite: `src/test/mcp-*.test.ts` usano 
 Usare npm come package manager operativo del progetto. `package-lock.json` è il lockfile da aggiornare quando si interviene sulle dipendenze.
 Per `@pynkstudio/mailapp` e `@pynkstudio/newsletterapp` usare il tarball GitHub pubblico già presente in `package.json`: non `refs/heads/main`, e non la forma `github:owner/repo#tag` che npm può risolvere via SSH e che fallisce su Vercel.
 
-I due package usano **granularità di pin diverse, di proposito**:
-- `@pynkstudio/mailapp` → **commit SHA** (`archive/<sha>.tar.gz`). Un tag git è mutabile — si può ripuntare — e un tarball GitHub non ha integrity hash nel lock, quindi il pin a tag non garantisce che due install a distanza di tempo scarichino lo stesso codice.
-- `@pynkstudio/newsletterapp` → **tag** (`archive/refs/tags/vX.Y.Z.tar.gz`), lasciato tale intenzionalmente: `apps/web/supabase/functions/_shared/newsletterapp.ts` dichiara quel pin-per-tag come unica fonte di verità della versione, e i due pin devono restare identici (sotto). Non convertirlo a SHA senza aggiornare in coppia anche quel file.
+Entrambi i package sono pinnati al **tag** di release (`archive/refs/tags/vX.Y.Z.tar.gz`); il `package-lock.json` registra l'hash `integrity`, quindi un tag ripuntato fa fallire `npm ci`. Per newsletterapp il tag è anche dichiarato in `apps/web/supabase/functions/_shared/newsletterapp.ts`: i due pin devono restare identici (sotto).
 
 Per mailapp l'install richiede `--legacy-peer-deps` finché il package dichiara peer React 19 e questa app resta su React 18 (il mailbox runtime usato qui non è React, quindi il peer non è un problema reale); newsletterapp non ha peer dependencies.
 
